@@ -4,20 +4,20 @@
     "language": "en",
     "voice": "en_US-lessac-medium",
     "metric": "WER",
-    "first_call_s": 0.932417458971031,
-    "latency_median_s": 0.06576129200402647,
-    "latency_min_s": 0.06014849996427074,
-    "latency_max_s": 0.08874462498351932,
-    "rtf": 0.017509589710162723,
-    "peak_rss_mb": 572.653568,
+    "first_call_s": 0.23998883296735585,
+    "latency_median_s": 0.0614585840376094,
+    "latency_min_s": 0.05628416605759412,
+    "latency_max_s": 0.08301995904184878,
+    "rtf": 0.0162927144985425,
+    "peak_rss_mb": 491.913216,
     "rounds": 3,
     "runs": 15,
     "clips": [
       {
         "text": "The quick brown fox jumps over the lazy dog near the old river.",
         "path": "benchmarks/audio/piper/en/0.wav",
-        "transcript": "The quick brown fox jumps over the lazy dog near the old river.",
-        "error_rate": 0.0
+        "transcript": "A quick brown fox jumps over the lazy dog near the old river.",
+        "error_rate": 0.07692307692307693
       },
       {
         "text": "Please call Stella and ask her to bring these things with her from the store.",
@@ -44,19 +44,19 @@
         "error_rate": 0.0
       }
     ],
-    "error_rate": 0.0
+    "error_rate": 0.015384615384615385
   },
   {
     "model": "piper",
     "language": "bn",
     "voice": "bn_BD-google-medium",
     "metric": "CER",
-    "first_call_s": 0.7338779999990948,
-    "latency_median_s": 0.0509032909758389,
-    "latency_min_s": 0.04466000001411885,
-    "latency_max_s": 0.06468812498496845,
-    "rtf": 0.01699276123593424,
-    "peak_rss_mb": 572.653568,
+    "first_call_s": 0.15438883402384818,
+    "latency_median_s": 0.04834479093551636,
+    "latency_min_s": 0.04289625003002584,
+    "latency_max_s": 0.05886562506202608,
+    "rtf": 0.015889175456486188,
+    "peak_rss_mb": 491.913216,
     "rounds": 3,
     "runs": 15,
     "clips": [
@@ -87,23 +87,23 @@
       {
         "text": "দয়া করে দরজাটা বন্ধ করে দিন, বাইরে খুব ঠান্ডা।",
         "path": "benchmarks/audio/piper/bn/4.wav",
-        "transcript": "করে দরজাটা বন্ধ করে দিন বাইরে খুব ঠাণ্ডা",
-        "error_rate": 0.13513513513513514
+        "transcript": "দ করে দরজাটা বন্ধ করে দিন বাইরে খুব ঠাণ্ডা",
+        "error_rate": 0.10810810810810811
       }
     ],
-    "error_rate": 0.03936099287142931
+    "error_rate": 0.0339555874660239
   },
   {
     "model": "kokoro",
     "language": "en",
     "voice": "af_heart",
     "metric": "WER",
-    "first_call_s": 1.5716486250166781,
-    "latency_median_s": 0.8453470410313457,
-    "latency_min_s": 0.7174888750305399,
-    "latency_max_s": 1.018794292001985,
-    "rtf": 0.19953067497557225,
-    "peak_rss_mb": 741.031936,
+    "first_call_s": 1.4995464999228716,
+    "latency_median_s": 0.6649506249232218,
+    "latency_min_s": 0.5923211249755695,
+    "latency_max_s": 0.8081938329851255,
+    "rtf": 0.16002825967186599,
+    "peak_rss_mb": 716.71808,
     "rounds": 3,
     "runs": 15,
     "clips": [
@@ -145,19 +145,19 @@
     "language": "en",
     "voice": "eng",
     "metric": "WER",
-    "first_call_s": 3.7140428340644576,
-    "latency_median_s": 0.39920887496555224,
-    "latency_min_s": 0.3444664159906097,
-    "latency_max_s": 0.49170579202473164,
-    "rtf": 0.08045293025286872,
-    "peak_rss_mb": 1685.733376,
+    "first_call_s": 2.214580124942586,
+    "latency_median_s": 0.06440587504766881,
+    "latency_min_s": 0.05366458301432431,
+    "latency_max_s": 0.0746242500608787,
+    "rtf": 0.012544136549592959,
+    "peak_rss_mb": 668.647424,
     "rounds": 3,
     "runs": 15,
     "clips": [
       {
         "text": "The quick brown fox jumps over the lazy dog near the old river.",
         "path": "benchmarks/audio/mms/en/0.wav",
-        "transcript": "The quick brown fox jumps over the lazy dart near the old river.",
+        "transcript": "The quick brown fox jumps over the lazy garden near the old river.",
         "error_rate": 0.07692307692307693
       },
       {
@@ -169,8 +169,8 @@
       {
         "text": "Text to speech systems turn written words into natural sounding audio in real time.",
         "path": "benchmarks/audio/mms/en/2.wav",
-        "transcript": "Hex to speech systems turn written words into natural sounding audio in real time.",
-        "error_rate": 0.07142857142857142
+        "transcript": "Exto speech systems turn written words into natural sounding audio in real time.",
+        "error_rate": 0.14285714285714285
       },
       {
         "text": "The meeting has been moved to Thursday afternoon because the manager is away.",
@@ -181,23 +181,23 @@
       {
         "text": "Our new library opens next week with a large collection of science books.",
         "path": "benchmarks/audio/mms/en/4.wav",
-        "transcript": "Our new library opens next week with a large collection of Schinz books.",
+        "transcript": "Our new library opens next week with a large collection of Schinz books,",
         "error_rate": 0.07692307692307693
       }
     ],
-    "error_rate": 0.045054945054945054
+    "error_rate": 0.05934065934065934
   },
   {
     "model": "mms",
     "language": "bn",
     "voice": "ben",
     "metric": "CER",
-    "first_call_s": 1.9097369579831138,
-    "latency_median_s": 0.299904334009625,
-    "latency_min_s": 0.269341999955941,
-    "latency_max_s": 0.45979287498630583,
-    "rtf": 0.08259894852395142,
-    "peak_rss_mb": 1685.733376,
+    "first_call_s": 0.3117494999896735,
+    "latency_median_s": 0.056551125016994774,
+    "latency_min_s": 0.050457707955501974,
+    "latency_max_s": 0.06886858295183629,
+    "rtf": 0.014321313004097879,
+    "peak_rss_mb": 668.647424,
     "rounds": 3,
     "runs": 15,
     "clips": [
@@ -210,41 +210,41 @@
       {
         "text": "আজ আকাশ মেঘলা, তাই বিকেলে বৃষ্টি হতে পারে।",
         "path": "benchmarks/audio/mms/bn/1.wav",
-        "transcript": "আজ আকাশ নেই যা তাই বিকেলে বৃষ্টি হতে পারে",
-        "error_rate": 0.09090909090909091
+        "transcript": "আজ আকাশ মেঘলা তাই বিকেলে বৃষ্টি হতে পারে",
+        "error_rate": 0.0
       },
       {
         "text": "আমরা প্রতিদিন সকালে নদীর ধারে হাঁটতে যাই।",
         "path": "benchmarks/audio/mms/bn/2.wav",
-        "transcript": "আমরা প্রতি দিন সকালে নদীর ধারে হাঁটতে চাই",
-        "error_rate": 0.029411764705882353
+        "transcript": "আমরা প্রতি দিন সকালে নদীর ধারে হাঁটতে যাই",
+        "error_rate": 0.0
       },
       {
         "text": "বইমেলায় অনেক নতুন বই প্রকাশিত হয়েছে।",
         "path": "benchmarks/audio/mms/bn/3.wav",
-        "transcript": "পিনেরায় অনেক নতুন বই প্রকাশিত হয়েছে",
-        "error_rate": 0.125
+        "transcript": "বীণেরায় অনেক নতুন বই প্রকাশিত হয়েছে",
+        "error_rate": 0.09375
       },
       {
         "text": "দয়া করে দরজাটা বন্ধ করে দিন, বাইরে খুব ঠান্ডা।",
         "path": "benchmarks/audio/mms/bn/4.wav",
-        "transcript": "দয়া করে দরজাটা বনধ করে দিন বাইলে খুব ঠাণ্ডা",
-        "error_rate": 0.08108108108108109
+        "transcript": "দয়া করে দরজাটা বনধ করে দিন বাইয়ে খুব ঠাণ্ডা",
+        "error_rate": 0.10810810810810811
       }
     ],
-    "error_rate": 0.08463522604888829
+    "error_rate": 0.05972646033129904
   },
   {
     "model": "nemo-fastpitch",
     "language": "en",
     "voice": "ljspeech",
     "metric": "WER",
-    "first_call_s": 5.6251577499788254,
-    "latency_median_s": 0.495452374976594,
-    "latency_min_s": 0.43631550000282004,
-    "latency_max_s": 0.5735240000067279,
-    "rtf": 0.10594321967174648,
-    "peak_rss_mb": 2778.529792,
+    "first_call_s": 4.1032009170157835,
+    "latency_median_s": 0.07879445794969797,
+    "latency_min_s": 0.054136250051669776,
+    "latency_max_s": 0.08595741703175008,
+    "rtf": 0.016102966629998633,
+    "peak_rss_mb": 1765.376,
     "rounds": 3,
     "runs": 15,
     "clips": [
@@ -263,7 +263,7 @@
       {
         "text": "Text to speech systems turn written words into natural sounding audio in real time.",
         "path": "benchmarks/audio/nemo-fastpitch/en/2.wav",
-        "transcript": "Text-to-speech systems turn written words into natural sounding audio in real time.",
+        "transcript": "Text to speech systems turn written words into natural sounding audio in real time.",
         "error_rate": 0.0
       },
       {
@@ -286,12 +286,12 @@
     "language": "en",
     "voice": "ljspeech",
     "metric": "WER",
-    "first_call_s": 4.34285379195353,
-    "latency_median_s": 0.5079677920439281,
-    "latency_min_s": 0.4559990420239046,
-    "latency_max_s": 0.6744537079939619,
-    "rtf": 0.10764249806671547,
-    "peak_rss_mb": 3100.557312,
+    "first_call_s": 4.345009998884052,
+    "latency_median_s": 0.08030266710557044,
+    "latency_min_s": 0.07187716593034565,
+    "latency_max_s": 0.09704350004903972,
+    "rtf": 0.015914119325644467,
+    "peak_rss_mb": 1648.525312,
     "rounds": 3,
     "runs": 15,
     "clips": [
@@ -304,8 +304,8 @@
       {
         "text": "Please call Stella and ask her to bring these things with her from the store.",
         "path": "benchmarks/audio/nemo-vits/en/1.wav",
-        "transcript": "Please call Stalet and ask her to bring these things with her from the store.",
-        "error_rate": 0.06666666666666667
+        "transcript": "Please call Stella and ask her to bring these things with her from the store.",
+        "error_rate": 0.0
       },
       {
         "text": "Text to speech systems turn written words into natural sounding audio in real time.",
@@ -326,19 +326,19 @@
         "error_rate": 0.0
       }
     ],
-    "error_rate": 0.013333333333333332
+    "error_rate": 0.0
   },
   {
     "model": "edge",
     "language": "en",
     "voice": "en-US-AriaNeural",
     "metric": "WER",
-    "first_call_s": 1.473893167974893,
-    "latency_median_s": 1.127888625022024,
-    "latency_min_s": 1.0320992919732817,
-    "latency_max_s": 1.481938332959544,
-    "rtf": 0.237990235432643,
-    "peak_rss_mb": 58.589184,
+    "first_call_s": 1.0748760410351679,
+    "latency_median_s": 0.3908732910640538,
+    "latency_min_s": 0.3150686249136925,
+    "latency_max_s": 0.5081284999614581,
+    "rtf": 0.0771608344578313,
+    "peak_rss_mb": 59.441152,
     "rounds": 3,
     "runs": 15,
     "clips": [
@@ -380,12 +380,12 @@
     "language": "bn",
     "voice": "bn-BD-NabanitaNeural",
     "metric": "CER",
-    "first_call_s": 1.0697646660264581,
-    "latency_median_s": 1.1324910839903168,
-    "latency_min_s": 0.9854153330088593,
-    "latency_max_s": 1.431850166991353,
-    "rtf": 0.3260770155206121,
-    "peak_rss_mb": 58.589184,
+    "first_call_s": 0.3745941660599783,
+    "latency_median_s": 0.34445595799479634,
+    "latency_min_s": 0.3098295839736238,
+    "latency_max_s": 0.478870666003786,
+    "rtf": 0.10652241033836447,
+    "peak_rss_mb": 59.441152,
     "rounds": 3,
     "runs": 15,
     "clips": [
