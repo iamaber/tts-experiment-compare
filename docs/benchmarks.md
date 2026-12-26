@@ -53,7 +53,7 @@ The initial M5 baseline ran PyTorch engines on CPU in fp32, used default ONNX Ru
 The saved GPU run in [`benchmarks/results/l4/results.md`](../benchmarks/results/l4/results.md) ran `uvx modal run modal_app.py --gpu L4` with PyTorch 2.15 on CUDA 13.2, 8 vCPUs, and 3 rounds. That run predates the `onnxruntime-gpu`, fp16, persistent Edge WebSocket, and pre-extracted `.nemo` changes.
 
 | Model | Language | First call (s) | Median latency (s) | RTF |
-|---|---|---|---|---|
+|---|---|---:|---:|---:|
 | Piper (CPU) | English | 1.33 | 0.115 | 0.029 |
 | Piper (CPU) | Bangla | 0.82 | 0.088 | 0.030 |
 | Kokoro 82M (CPU) | English | 2.55 | 1.033 | 0.250 |
