@@ -1,10 +1,15 @@
+from contextlib import nullcontext
 from functools import cache
 
-import torch
-from huggingface_hub import snapshot_download
-from transformers import AutoTokenizer, PreTrainedTokenizerBase, VitsModel
+from ttsbench.core import Audio, Voice, hf_snapshot, to_audio, torch_device
 
-from ttsbench.core import Audio, Voice, to_audio, torch_device
+
+REQUIRED_FILES = (
+    "config.json",
+    "model.safetensors",
+    "tokenizer_config.json",
+    "vocab.json",
+)
 
 
 def _repo(voice_id: str) -> str:
@@ -15,18 +20,34 @@ class Mms:
     @classmethod
     def download(cls, voices: tuple[Voice, ...]) -> None:
         for voice in voices:
-            snapshot_download(_repo(voice.id))
+            hf_snapshot(_repo(voice.id), REQUIRED_FILES)
 
     @staticmethod
     @cache
-    def _model(voice_id: str) -> tuple[VitsModel, PreTrainedTokenizerBase]:
-        model = VitsModel.from_pretrained(_repo(voice_id)).to(torch_device()).eval()
-        return model, AutoTokenizer.from_pretrained(_repo(voice_id))
+    def _model(voice_id: str):
+        from transformers import AutoTokenizer, VitsModel
+
+        path = hf_snapshot(_repo(voice_id), REQUIRED_FILES)
+        model = (
+            VitsModel.from_pretrained(path, local_files_only=True)
+            .to(torch_device())
+            .eval()
+        )
+        tokenizer = AutoTokenizer.from_pretrained(path, local_files_only=True)
+        return model, tokenizer
 
     def synthesize(self, text: str, voice: Voice, speed: float) -> Audio:
+        import torch
+
         model, tokenizer = self._model(voice.id)
         inputs = tokenizer(text, return_tensors="pt").to(model.device)
         model.speaking_rate = speed
-        with torch.inference_mode():
+        device_type = model.device.type
+        precision = (
+            torch.autocast(device_type=device_type, dtype=torch.float16)
+            if device_type in ("cuda", "mps")
+            else nullcontext()
+        )
+        with torch.inference_mode(), precision:
             waveform = model(**inputs).waveform[0]
-        return to_audio(waveform.cpu().numpy(), model.config.sampling_rate)
+        return to_audio(waveform.float().cpu().numpy(), model.config.sampling_rate)

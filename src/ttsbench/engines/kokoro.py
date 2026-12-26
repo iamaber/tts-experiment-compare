@@ -1,11 +1,14 @@
-import urllib.request
 from functools import cached_property
 from pathlib import Path
 
-import onnxruntime
-from kokoro_onnx import Kokoro as KokoroOnnx
-
-from ttsbench.core import MODELS_DIR, Audio, Voice, onnx_providers, to_audio
+from ttsbench.core import (
+    MODELS_DIR,
+    Audio,
+    Voice,
+    download_file,
+    onnx_session,
+    to_audio,
+)
 
 RELEASE = (
     "https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0"
@@ -15,13 +18,7 @@ LANG_BY_PREFIX = {"a": "en-us", "b": "en-gb"}
 
 
 def _fetch(name: str) -> Path:
-    path = MODELS_DIR / "kokoro" / name
-    if not path.exists():
-        path.parent.mkdir(parents=True, exist_ok=True)
-        partial = path.with_suffix(".part")
-        urllib.request.urlretrieve(f"{RELEASE}/{name}", partial)
-        partial.rename(path)
-    return path
+    return download_file(f"{RELEASE}/{name}", MODELS_DIR / "kokoro" / name)
 
 
 class Kokoro:
@@ -31,11 +28,12 @@ class Kokoro:
             _fetch(name)
 
     @cached_property
-    def model(self) -> KokoroOnnx:
-        session = onnxruntime.InferenceSession(
-            str(_fetch(FILES[0])), providers=onnx_providers()
+    def model(self):
+        from kokoro_onnx import Kokoro as KokoroOnnx
+
+        return KokoroOnnx.from_session(
+            onnx_session(_fetch(FILES[0]), max_threads=8), str(_fetch(FILES[1]))
         )
-        return KokoroOnnx.from_session(session, str(_fetch(FILES[1])))
 
     def synthesize(self, text: str, voice: Voice, speed: float) -> Audio:
         samples, sample_rate = self.model.create(

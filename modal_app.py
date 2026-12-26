@@ -1,10 +1,3 @@
-"""Run the ttsbench benchmark on a Modal GPU.
-
-    uvx modal run modal_app.py --gpu L4
-
-Results land in benchmarks/results/<gpu>/. Model weights persist in the ttsbench-cache volume between runs.
-"""
-
 import subprocess
 from pathlib import Path
 

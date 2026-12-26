@@ -11,6 +11,7 @@ import statistics
 import subprocess
 import sys
 import time
+from collections import defaultdict
 from pathlib import Path
 
 import soundfile as sf
@@ -20,14 +21,14 @@ from ttsbench.core import (
     LANGUAGE_NAMES,
     METRIC,
     REPO_ROOT,
+    RESULTS_DIR,
     Audio,
     Language,
     installed,
+    load_texts,
 )
 from ttsbench.registry import MODELS
 
-TEXTS_PATH = REPO_ROOT / "benchmarks" / "texts.json"
-RESULTS_DIR = REPO_ROOT / "benchmarks" / "results"
 AUDIO_DIR = REPO_ROOT / "benchmarks" / "audio"
 
 
@@ -35,16 +36,14 @@ class WorkerError(RuntimeError):
     pass
 
 
-def load_texts() -> dict[Language, list[str]]:
-    return json.loads(TEXTS_PATH.read_text())
-
-
 def peak_rss_mb() -> float:
     rss = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
     return rss / 1e6 if sys.platform == "darwin" else rss / 1e3
 
 
-def run_model(model_id: str, languages: list[Language], runs: int) -> list[dict]:
+def run_model(
+    model_id: str, languages: list[Language], runs: int, save_audio: bool = True
+) -> list[dict]:
     spec = MODELS[model_id]
     texts = load_texts()
     start = time.perf_counter()
@@ -63,10 +62,11 @@ def run_model(model_id: str, languages: list[Language], runs: int) -> list[dict]
                 audio: Audio = engine.synthesize(text, voice, 1.0)
                 latencies.append(time.perf_counter() - start)
                 audio_seconds.append(audio.duration)
-            path = AUDIO_DIR / model_id / language / f"{index}.wav"
-            path.parent.mkdir(parents=True, exist_ok=True)
-            sf.write(path, audio.samples, audio.sample_rate)
-            clips.append({"text": text, "path": str(path.relative_to(REPO_ROOT))})
+            if save_audio:
+                path = AUDIO_DIR / model_id / language / f"{index}.wav"
+                path.parent.mkdir(parents=True, exist_ok=True)
+                sf.write(path, audio.samples, audio.sample_rate)
+                clips.append({"text": text, "path": str(path.relative_to(REPO_ROOT))})
         samples.append(
             {
                 "language": language,
@@ -77,14 +77,17 @@ def run_model(model_id: str, languages: list[Language], runs: int) -> list[dict]
                 "clips": clips,
             }
         )
-    for sample in samples:
-        sample["peak_rss_mb"] = peak_rss_mb()
-    return samples
+    rss_mb = peak_rss_mb()
+    return [{**sample, "peak_rss_mb": rss_mb} for sample in samples]
 
 
-def run_isolated(model_id: str, languages: list[Language], runs: int) -> list[dict]:
+def run_isolated(
+    model_id: str, languages: list[Language], runs: int, save_audio: bool
+) -> list[dict]:
     cmd = [sys.executable, "-m", "ttsbench.benchmark", "--worker", model_id]
     cmd += ["--runs", str(runs), "--languages", *languages]
+    if not save_audio:
+        cmd.append("--no-audio")
     proc = subprocess.run(cmd, capture_output=True, text=True)
     if proc.returncode != 0:
         tail = proc.stderr.strip().splitlines()[-5:]
@@ -106,7 +109,7 @@ def summarize(model_id: str, samples: list[dict]) -> dict:
         "latency_median_s": statistics.median(latencies),
         "latency_min_s": min(latencies),
         "latency_max_s": max(latencies),
-        "rtf": sum(latencies) / audio_seconds,
+        "rtf": sum(latencies) / audio_seconds if audio_seconds > 0 else None,
         "peak_rss_mb": max(sample["peak_rss_mb"] for sample in samples),
         "rounds": len(samples),
         "runs": len(latencies),
@@ -120,12 +123,15 @@ def benchmark(
     samples: dict[str, list[dict]] = {model_id: [] for model_id in model_ids}
     errors: dict[str, str] = {}
     for round_number in range(1, rounds + 1):
+        save_audio = round_number == rounds
         for model_id in model_ids:
             if model_id in errors:
                 continue
             print(f"round {round_number}/{rounds}: {model_id}", file=sys.stderr)
             try:
-                samples[model_id] += run_isolated(model_id, languages, runs)
+                samples[model_id] += run_isolated(
+                    model_id, languages, runs, save_audio=save_audio
+                )
             except WorkerError as error:
                 errors[model_id] = str(error)
 
@@ -134,9 +140,9 @@ def benchmark(
         if model_id in errors:
             rows.append({"model": model_id, "error": errors[model_id]})
             continue
-        by_language: dict[str, list[dict]] = {}
+        by_language: dict[str, list[dict]] = defaultdict(list)
         for sample in samples[model_id]:
-            by_language.setdefault(sample["language"], []).append(sample)
+            by_language[sample["language"]].append(sample)
         rows += [summarize(model_id, group) for group in by_language.values()]
     return rows
 
@@ -144,18 +150,23 @@ def benchmark(
 def score(rows: list[dict]) -> None:
     from ttsbench.asr import error_rate, transcribe
 
+    by_language: dict[Language, list[tuple[dict, dict, Audio]]] = defaultdict(list)
     for row in rows:
         if "clips" not in row:
             continue
-        audios = [
-            Audio(*sf.read(REPO_ROOT / clip["path"], dtype="float32"))
-            for clip in row["clips"]
-        ]
-        transcripts = transcribe(audios, row["language"])
-        for clip, transcript in zip(row["clips"], transcripts):
+        for clip in row["clips"]:
+            audio = Audio(*sf.read(REPO_ROOT / clip["path"], dtype="float32"))
+            by_language[row["language"]].append((row, clip, audio))
+
+    for language, items in by_language.items():
+        transcripts = transcribe([audio for _, _, audio in items], language)
+        for (row, clip, _), transcript in zip(items, transcripts):
             clip["transcript"] = transcript
-            clip["error_rate"] = error_rate(clip["text"], transcript, row["language"])
-        row["error_rate"] = statistics.mean(clip["error_rate"] for clip in row["clips"])
+            clip["error_rate"] = error_rate(clip["text"], transcript, language)
+        for row in {id(row): row for row, _, _ in items}.values():
+            row["error_rate"] = statistics.mean(
+                clip["error_rate"] for clip in row["clips"]
+            )
 
 
 def markdown(rows: list[dict]) -> str:
@@ -168,12 +179,13 @@ def markdown(rows: list[dict]) -> str:
         if "error" in row:
             lines.append(f"| {name} | | | failed: {row['error']} | | | | | |")
             continue
+        rtf_cell = "n/a" if row["rtf"] is None else f"{row['rtf']:.3f}"
         error = row.get("error_rate")
         error_cell = "not scored" if error is None else f"{error:.1%} {row['metric']}"
         lines.append(
             f"| {name} | {LANGUAGE_NAMES[row['language']]} | {row['voice']} | {row['first_call_s']:.2f} "
             f"| {row['latency_median_s']:.3f} | {row['latency_min_s']:.3f} to {row['latency_max_s']:.3f} "
-            f"| {row['rtf']:.3f} | {row['peak_rss_mb']:.0f} | {error_cell} |"
+            f"| {rtf_cell} | {row['peak_rss_mb']:.0f} | {error_cell} |"
         )
     return "\n".join(lines) + "\n"
 
@@ -206,10 +218,20 @@ def main() -> None:
     )
     parser.add_argument("--output", type=Path, default=RESULTS_DIR)
     parser.add_argument("--worker", help=argparse.SUPPRESS)
+    parser.add_argument("--no-audio", action="store_true", help=argparse.SUPPRESS)
     args = parser.parse_args()
 
     if args.worker:
-        print(json.dumps(run_model(args.worker, args.languages, args.runs)))
+        print(
+            json.dumps(
+                run_model(
+                    args.worker,
+                    args.languages,
+                    args.runs,
+                    save_audio=not args.no_audio,
+                )
+            )
+        )
         return
 
     model_ids = args.models or [
