@@ -1,5 +1,5 @@
 const $ = (id) => document.getElementById(id);
-const state = { models: [], languages: {}, tryUrl: null };
+const state = { models: [], languages: {}, tryUrl: null, compareUrls: [] };
 
 async function synthesize(model, voice, text, speed) {
   const response = await fetch("/api/synthesize", {
@@ -31,18 +31,20 @@ function option(value, label, disabled = false) {
   return el;
 }
 
+function setOptions(select, items, keepValue) {
+  select.replaceChildren(...items.map(({ value, label, disabled }) => option(value, label, disabled)));
+  const selected =
+    items.find((item) => item.value === keepValue && !item.disabled) ??
+    items.find((item) => !item.disabled);
+  select.value = selected ? selected.value : "";
+}
+
 function modelsFor(language) {
   return state.models.filter((m) => m.languages.includes(language));
 }
 
 function voicesFor(model, language) {
   return model.voices.filter((v) => v.language === language);
-}
-
-function fillLanguages(select) {
-  select.replaceChildren(
-    ...Object.entries(state.languages).map(([code, lang]) => option(code, lang.name)),
-  );
 }
 
 function bindSpeed(input, label) {
@@ -63,14 +65,15 @@ function selectTab(name) {
 
 function renderTryModels() {
   const language = $("try-language").value;
-  const models = modelsFor(language);
-  const previous = $("try-model").value;
-  $("try-model").replaceChildren(
-    ...models.map((m) => option(m.id, m.available ? m.name : `${m.name} (not installed)`, !m.available)),
+  setOptions(
+    $("try-model"),
+    modelsFor(language).map((m) => ({
+      value: m.id,
+      label: m.available ? m.name : `${m.name} (not installed)`,
+      disabled: !m.available,
+    })),
+    $("try-model").value,
   );
-  const selected =
-    models.find((m) => m.id === previous && m.available) ?? models.find((m) => m.available);
-  if (selected) $("try-model").value = selected.id;
   renderTryVoices();
 }
 
@@ -83,10 +86,11 @@ function renderTryVoices() {
     $("try-run").disabled = true;
     return;
   }
-  const voices = voicesFor(model, language);
-  const previousVoice = $("try-voice").value;
-  $("try-voice").replaceChildren(...voices.map((v) => option(v.id, v.name)));
-  if (voices.some((v) => v.id === previousVoice)) $("try-voice").value = previousVoice;
+  setOptions(
+    $("try-voice"),
+    voicesFor(model, language).map((v) => ({ value: v.id, label: v.name })),
+    $("try-voice").value,
+  );
   $("try-speed").disabled = !model.speed_control;
   const notes = [model.description, `License: ${model.license}.`];
   if (!model.speed_control) notes.push("This model has no speed control.");
@@ -157,12 +161,31 @@ function renderCompareModels() {
       const voice = document.createElement("select");
       voice.dataset.model = model.id;
       voice.setAttribute("aria-label", `${model.name} voice`);
-      voice.replaceChildren(...voicesFor(model, language).map((v) => option(v.id, v.name)));
+      setOptions(voice, voicesFor(model, language).map((v) => ({ value: v.id, label: v.name })));
       voice.disabled = !model.available;
       row.append(label, voice);
       return row;
     }),
   );
+}
+
+async function runComparePick(pick, text, requestedSpeed, cells) {
+  cells[2].textContent = "running...";
+  try {
+    const speed = pick.model.speed_control ? requestedSpeed : 1;
+    const result = await synthesize(pick.model.id, pick.voice, text, speed);
+    state.compareUrls.push(result.url);
+    const audio = document.createElement("audio");
+    audio.controls = true;
+    audio.src = result.url;
+    cells[2].replaceChildren(audio);
+    cells[3].textContent = result.latency.toFixed(3) + (result.cold ? " (includes loading)" : "");
+    cells[4].textContent = result.duration.toFixed(2);
+    cells[5].textContent = result.rtf.toFixed(3);
+  } catch (error) {
+    cells[2].textContent = error.message;
+    cells[2].className = "error";
+  }
 }
 
 async function runCompare() {
@@ -173,51 +196,56 @@ async function runCompare() {
   }));
   if (!picks.length) return;
   button.disabled = true;
+  state.compareUrls.forEach((url) => URL.revokeObjectURL(url));
+  state.compareUrls = [];
+  const text = $("compare-text").value;
+  const speed = Number($("compare-speed").value);
   const body = $("compare-table").querySelector("tbody");
   body.replaceChildren();
   $("compare-table").hidden = false;
-  for (const pick of picks) {
-    const row = body.insertRow();
-    const cells = Array.from({ length: 6 }, () => row.insertCell());
-    cells[0].textContent = pick.model.name;
-    cells[1].textContent = pick.model.voices.find((v) => v.id === pick.voice).name;
-    cells[2].textContent = "running...";
-    try {
-      const speed = pick.model.speed_control ? Number($("compare-speed").value) : 1;
-      const result = await synthesize(pick.model.id, pick.voice, $("compare-text").value, speed);
-      const audio = document.createElement("audio");
-      audio.controls = true;
-      audio.src = result.url;
-      cells[2].replaceChildren(audio);
-      cells[3].textContent = result.latency.toFixed(3) + (result.cold ? " (includes loading)" : "");
-      cells[4].textContent = result.duration.toFixed(2);
-      cells[5].textContent = result.rtf.toFixed(3);
-    } catch (error) {
-      cells[2].textContent = error.message;
-      cells[2].className = "error";
+  try {
+    const rows = picks.map((pick) => {
+      const row = body.insertRow();
+      const cells = Array.from({ length: 6 }, () => row.insertCell());
+      cells[0].textContent = pick.model.name;
+      cells[1].textContent = pick.model.voices.find((v) => v.id === pick.voice).name;
+      cells[2].textContent = "queued";
+      return { pick, cells };
+    });
+    const onlineTasks = rows
+      .filter(({ pick }) => pick.model.online)
+      .map(({ pick, cells }) => runComparePick(pick, text, speed, cells));
+    const localRows = rows.filter(({ pick }) => !pick.model.online);
+    for (const { pick, cells } of localRows) {
+      await runComparePick(pick, text, speed, cells);
     }
+    await Promise.all(onlineTasks);
+  } finally {
+    button.disabled = false;
   }
-  button.disabled = false;
 }
 
 async function loadBenchmark() {
-  const rows = await (await fetch("/api/benchmark")).json();
+  const response = await fetch("/api/benchmark");
+  if (!response.ok) return;
+  const rows = await response.json();
   $("benchmark-empty").hidden = rows.length > 0;
   $("benchmark-table").hidden = rows.length === 0;
   const names = Object.fromEntries(state.models.map((m) => [m.id, m.name]));
   $("benchmark-table").querySelector("tbody").replaceChildren(
     ...rows.map((r) => {
       const tr = document.createElement("tr");
+      const name = names[r.model] ?? r.model;
       const values = r.error
-        ? [names[r.model], "", "", `failed: ${r.error}`, "", "", "", "", ""]
+        ? [name, "", "", `failed: ${r.error}`, "", "", "", "", ""]
         : [
-            names[r.model],
+            name,
             state.languages[r.language]?.name ?? r.language,
             r.voice,
             r.first_call_s.toFixed(2),
             r.latency_median_s.toFixed(3),
             `${r.latency_min_s.toFixed(3)} to ${r.latency_max_s.toFixed(3)}`,
-            r.rtf.toFixed(3),
+            r.rtf == null ? "n/a" : r.rtf.toFixed(3),
             r.peak_rss_mb.toFixed(0),
             r.error_rate == null ? "not scored" : `${(r.error_rate * 100).toFixed(1)}% ${r.metric}`,
           ];
@@ -234,7 +262,10 @@ async function loadBenchmark() {
 }
 
 async function refreshSystem() {
-  const info = await (await fetch("/api/system")).json();
+  if (document.hidden) return;
+  const response = await fetch("/api/system").catch(() => null);
+  if (!response?.ok) return;
+  const info = await response.json();
   const loaded = info.loaded_models.length ? info.loaded_models.join(", ") : "none";
   $("system").textContent =
     `Server RAM ${Math.round(info.process_rss_mb)} MB, system RAM ${Math.round(info.ram_used_mb / 1000)} of ` +
@@ -242,14 +273,23 @@ async function refreshSystem() {
 }
 
 async function init() {
+  const fetchJson = async (url) => {
+    const response = await fetch(url);
+    if (!response.ok) throw new Error(`HTTP ${response.status} from ${url}`);
+    return response.json();
+  };
   const [languages, models] = await Promise.all([
-    fetch("/api/languages").then((response) => response.json()),
-    fetch("/api/models").then((response) => response.json()),
+    fetchJson("/api/languages"),
+    fetchJson("/api/models"),
   ]);
   state.languages = languages;
   state.models = models;
+  const languageOptions = Object.entries(languages).map(([code, lang]) => ({
+    value: code,
+    label: lang.name,
+  }));
   for (const prefix of ["try", "compare"]) {
-    fillLanguages($(`${prefix}-language`));
+    setOptions($(`${prefix}-language`), languageOptions);
     bindSpeed($(`${prefix}-speed`), $(`${prefix}-speed-value`));
     $(`${prefix}-text`).value = languages[$(`${prefix}-language`).value].sample;
     $(`${prefix}-language`).addEventListener("change", (event) => {
@@ -264,6 +304,7 @@ async function init() {
   document.querySelectorAll("[role=tab]").forEach((tab) => {
     tab.addEventListener("click", () => selectTab(tab.dataset.tab));
   });
+  document.addEventListener("visibilitychange", refreshSystem);
   $("try-model").addEventListener("change", renderTryVoices);
   $("try-run").addEventListener("click", runTry);
   $("try-text").addEventListener("keydown", (event) => {

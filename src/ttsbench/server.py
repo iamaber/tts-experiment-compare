@@ -15,8 +15,7 @@ from fastapi.responses import FileResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, StringConstraints
 
-from ttsbench.benchmark import RESULTS_DIR, load_texts
-from ttsbench.core import LANGUAGE_NAMES, Engine
+from ttsbench.core import LANGUAGE_NAMES, RESULTS_DIR, Engine, load_texts
 from ttsbench.registry import MODELS, ModelSpec
 
 WEB_DIR = Path(__file__).parent / "web"
@@ -25,6 +24,8 @@ app = FastAPI(title="ttsbench")
 _engines: dict[str, Engine] = {}
 _locks: defaultdict[str, threading.Lock] = defaultdict(threading.Lock)
 _warm: set[tuple[str, str]] = set()
+_benchmark_cache: tuple[int, list[dict]] | None = None
+psutil.cpu_percent(interval=None)
 
 
 class SynthesisRequest(BaseModel):
@@ -81,8 +82,7 @@ def synthesize(request: SynthesisRequest) -> Response:
     except KeyError as error:
         raise HTTPException(400, str(error.args[0])) from error
 
-    # NeMo restores change the process working directory, so models sharing an engine module share a lock.
-    with _locks[spec.engine.partition(":")[0]]:
+    with _locks[spec.id]:
         warm_key = (spec.id, voice.id if spec.weights_per_voice else "")
         cold = not spec.online and warm_key not in _warm
         start = time.perf_counter()
@@ -114,8 +114,16 @@ def synthesize(request: SynthesisRequest) -> Response:
 
 @app.get("/api/benchmark")
 def benchmark_results() -> list[dict]:
+    global _benchmark_cache
     path = RESULTS_DIR / "results.json"
-    return json.loads(path.read_text()) if path.exists() else []
+    try:
+        mtime = path.stat().st_mtime_ns
+        if _benchmark_cache is None or _benchmark_cache[0] != mtime:
+            _benchmark_cache = (mtime, json.loads(path.read_text()))
+        return _benchmark_cache[1]
+    except FileNotFoundError:
+        _benchmark_cache = None
+        return []
 
 
 @app.get("/api/system")
