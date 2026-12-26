@@ -3080,6 +3080,8 @@ dependencies = [
 
 [package.optional-dependencies]
 all = [
+    { name = "aiohttp" },
+    { name = "certifi" },
     { name = "edge-tts" },
     { name = "jiwer" },
     { name = "kokoro-onnx" },
@@ -3097,6 +3099,8 @@ asr = [
     { name = "scipy" },
 ]
 edge = [
+    { name = "aiohttp" },
+    { name = "certifi" },
     { name = "edge-tts" },
 ]
 kokoro = [
@@ -3117,7 +3121,9 @@ piper = [
 
 [package.metadata]
 requires-dist = [
-    { name = "edge-tts", marker = "extra == 'edge'", specifier = ">=7.0" },
+    { name = "aiohttp", marker = "extra == 'edge'", specifier = ">=3.11" },
+    { name = "certifi", marker = "extra == 'edge'", specifier = ">=2024.0" },
+    { name = "edge-tts", marker = "extra == 'edge'", specifier = ">=7.0,<8" },
     { name = "fastapi", specifier = ">=0.115" },
     { name = "huggingface-hub", specifier = ">=0.26" },
     { name = "jiwer", marker = "extra == 'asr'", specifier = ">=3.0" },
